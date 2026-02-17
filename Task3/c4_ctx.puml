@@ -1,0 +1,30 @@
+@startuml C4_Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Контекст системы "Умный дом" PropDevelopment
+
+Person(owner, "Собственник", "Владелец недвижимости, пользователь мобильного приложения")
+Person(visitor, "Посетитель", "Гость или курьер")
+Person(driver, "Водитель", "Автовладелец с правом въезда")
+
+System(propdev_app, "Мобильное приложение PropDevelopment", "Управление недвижимостью")
+System(smart_intercom, "Интеллектуальный домофон", "Распознавание посетителей")
+System(smart_barrier, "Интеллектуальный шлагбаум", "Распознавание автомобилей")
+
+System_Ext(access_control, "Система контроля доступа", "Управление правами доступа")
+System_Ext(camera_system, "Система видеонаблюдения", "Видеофиксация")
+
+Rel(owner, propdev_app, "Управляет доступом")
+Rel(propdev_app, smart_intercom, "Конфигурирование и мониторинг")
+Rel(propdev_app, smart_barrier, "Конфигурирование и мониторинг")
+
+Rel(smart_intercom, visitor, "Распознавание и пропуск")
+Rel(smart_barrier, driver, "Распознавание и пропуск")
+
+Rel(smart_intercom, access_control, "Проверка прав")
+Rel(smart_barrier, access_control, "Проверка прав")
+
+Rel(smart_intercom, camera_system, "Видеофиксация")
+Rel(smart_barrier, camera_system, "Видеофиксация")
+
+@enduml

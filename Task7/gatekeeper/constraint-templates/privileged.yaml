@@ -1,0 +1,40 @@
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredprivileged
+  annotations:
+    description: "Запрещает использование privileged контейнеров"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredPrivileged
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            message:
+              type: string
+              description: "Сообщение об ошибке"
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequiredprivileged
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.privileged == true
+          msg := sprintf("Контейнер <%v> использует privileged: true, что запрещено политикой безопасности", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          container.securityContext.privileged == true
+          msg := sprintf("Init контейнер <%v> использует privileged: true, что запрещено политикой безопасности", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.allowPrivilegeEscalation == true
+          msg := sprintf("Контейнер <%v> использует allowPrivilegeEscalation: true, что запрещено политикой безопасности", [container.name])
+        }

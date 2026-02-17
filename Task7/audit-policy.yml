@@ -1,0 +1,41 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+  # Аудит всех действий с подами в audit-zone
+  - level: RequestResponse
+    namespaces: ["audit-zone"]
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: ""
+        resources: ["pods"]
+    
+  # Аудит нарушений безопасности
+  - level: Metadata
+    verbs: ["create"]
+    resources:
+      - group: ""
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        pod-security.kubernetes.io/enforce: "restricted"
+    
+  # Аудит изменений RBAC
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "rbac.authorization.k8s.io"
+        resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    
+  # Аудит изменений политик безопасности
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "templates.gatekeeper.sh"
+        resources: ["constrainttemplates"]
+      - group: "constraints.gatekeeper.sh"
+        resources: ["*"]
+    
+  # Общий аудит на уровне метаданных
+  - level: Metadata
+    omitStages:
+      - RequestReceived
