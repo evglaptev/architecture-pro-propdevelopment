@@ -1,0 +1,75 @@
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredrunasnonroot
+  annotations:
+    description: "Требует runAsNonRoot: true и readOnlyRootFilesystem: true"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredRunAsNonRoot
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            message:
+              type: string
+              description: "Сообщение об ошибке"
+            allowedUsers:
+              type: array
+              description: "Список разрешенных UID (должны быть > 0)"
+              items:
+                type: integer
+                minimum: 1
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequiredrunasnonroot
+
+        # Проверка runAsNonRoot на уровне контейнера
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.runAsNonRoot == true
+          msg := sprintf("Контейнер <%v> должен иметь runAsNonRoot: true", [container.name])
+        }
+
+        # Проверка readOnlyRootFilesystem на уровне контейнера
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.readOnlyRootFilesystem == true
+          msg := sprintf("Контейнер <%v> должен иметь readOnlyRootFilesystem: true", [container.name])
+        }
+
+        # Проверка что не используется root UID на уровне контейнера
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.runAsUser == 0
+          msg := sprintf("Контейнер <%v> не может запускаться от root (UID 0)", [container.name])
+        }
+
+        # Проверка что не используется root UID на уровне пода
+        violation[{"msg": msg}] {
+          input.review.object.spec.securityContext.runAsUser == 0
+          msg := "Pod не может запускаться от root (UID 0) на уровне securityContext пода"
+        }
+
+        # Проверка allowPrivilegeEscalation
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.allowPrivilegeEscalation == true
+          msg := sprintf("Контейнер <%v> не может иметь allowPrivilegeEscalation: true", [container.name])
+        }
+
+        # Проверка для init контейнеров
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          not container.securityContext.runAsNonRoot == true
+          msg := sprintf("Init контейнер <%v> должен иметь runAsNonRoot: true", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          container.securityContext.runAsUser == 0
+          msg := sprintf("Init контейнер <%v> не может запускаться от root (UID 0)", [container.name])
+        }

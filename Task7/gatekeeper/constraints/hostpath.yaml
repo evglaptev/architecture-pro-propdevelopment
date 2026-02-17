@@ -1,0 +1,12 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredHostPath
+metadata:
+  name: must-not-use-hostpath
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["audit-zone"]
+  parameters:
+    message: "HostPath volumes запрещены в namespace audit-zone"
